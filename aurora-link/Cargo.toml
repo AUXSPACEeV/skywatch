@@ -1,0 +1,15 @@
+[package]
+name = "aurora-link"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+mcumgr-toolkit.workspace = true
+serialport.workspace = true
+serde.workspace = true
+ciborium.workspace = true
+crossbeam-channel.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+

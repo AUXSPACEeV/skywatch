@@ -1,1 +1,28 @@
-/target
+# Rust (tools/)
+/target/
+
+# rustfmt / cargo-mutants / profiling leftovers
+**/*.rs.bk
+/mutants.out*/
+*.profraw
+*.profdata
+
+# Local / per-user config
+# Device-specific configs saved from the GUI while testing
+*.local.toml
+.env
+
+# Editors & IDEs
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/launch.json
+.idea/
+*.swp
+*~
+
+# OS junk
+.DS_Store
+Thumbs.db
+desktop.ini
+
