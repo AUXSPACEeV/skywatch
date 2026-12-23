@@ -1,14 +1,10 @@
-pub fn add(left: u64, right: u64) -> u64 {
-    left + right
-}
+//! Link to AURORA over SMP (MCUmgr).
+//!
+//! [`aurora`] holds the commands and responses of the flight computer's own
+//! SMP group
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+pub mod aurora;
 
-    #[test]
-    fn it_works() {
-        let result = add(2, 2);
-        assert_eq!(result, 4);
-    }
-}
+pub use aurora::{AuroraErr, FlightState, ImageStatus, Sensors, State};
+pub use ciborium;
+pub use mcumgr_toolkit;
