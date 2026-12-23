@@ -351,59 +351,60 @@ fn describe_state(s: &State) -> String {
 }
 
 fn print_sensors(s: &Sensors) {
-    println!("Uptime       {}", hms(s.uptime_ms));
+    let dash = || vec!["-".to_string()];
+    row("Uptime", &[hms(s.uptime_ms)], "", "");
     match &s.imu {
         Some(imu) => {
             let a = imu.accel_mps2();
             let g = imu.gyro_radps();
-            println!(
-                "Accel        {:>8.3} {:>8.3} {:>8.3} m/s^2     ({} ms old)",
-                a[0], a[1], a[2], imu.age_ms
-            );
-            println!(
-                "Gyro         {:>8.3} {:>8.3} {:>8.3} rad/s",
-                g[0], g[1], g[2]
-            );
+            row("Accel", &a.map(|x| format!("{x:.3}")), "m/s²", &age(imu.age_ms));
+            row("Gyro", &g.map(|x| format!("{x:.3}")), "rad/s", "");
         }
-        None => println!("IMU          -"),
+        None => row("IMU", &dash(), "", ""),
     }
     match &s.baro {
-        Some(b) => println!(
-            "Baro         {:.1} hPa {:.2} °C            ({} ms old)",
-            b.pressure_pa() / 100.0,
-            b.temperature_c(),
-            b.age_ms
-        ),
-        None => println!("Baro         -"),
+        Some(b) => {
+            let p = format!("{:.1}", b.pressure_pa() / 100.0);
+            row("Pressure", &[p], "hPa", &age(b.age_ms));
+            row("Temperature", &[format!("{:.2}", b.temperature_c())], "°C", "");
+        }
+        None => row("Baro", &dash(), "", ""),
     }
     match &s.flight {
         Some(f) => {
             let o = f.orientation_deg();
-            println!(
-                "Altitude     {} m vertical speed {} m/s ({} ms old)",
-                opt(f.altitude_m(), 2),
-                opt(f.velocity_mps(), 2),
-                f.age_ms
-            );
-            println!(
-                "Acceleration {} m/s^2 vertical {} m/s^2",
-                opt(f.acceleration_mps2(), 2),
-                opt(f.accel_vert_mps2(), 2)
-            );
-            println!(
-                "Orientation  {} {} {} °  calibrated: {}",
-                opt(o[0], 1),
-                opt(o[1], 1),
-                opt(o[2], 1),
-                if f.calibrated { "yes" } else { "no" }
+            row("Altitude", &[opt(f.altitude_m(), 2)], "m", &age(f.age_ms));
+            row("Vert. speed", &[opt(f.velocity_mps(), 2)], "m/s", "");
+            row("Acceleration", &[opt(f.acceleration_mps2(), 2)], "m/s²", "");
+            row("Vert. accel", &[opt(f.accel_vert_mps2(), 2)], "m/s²", "");
+            row(
+                "Orientation",
+                &o.map(|x| opt(x, 1)),
+                "°",
+                if f.calibrated { "calibrated" } else { "not calibrated" },
             );
         }
-        None => println!("Flight       - (state machine not started)"),
+        None => row("Flight", &dash(), "", "(state machine not started)"),
     }
     match &s.vbat {
-        Some(v) => println!("Battery      {:.2} V ({} ms old)", v.voltage_v(), v.age_ms),
-        None => println!("Battery      - (no battery source in this build)"),
+        Some(v) => row("Battery", &[format!("{:.2}", v.voltage_v())], "V", &age(v.age_ms)),
+        None => row("Battery", &dash(), "", "(no battery source in this build)"),
     }
+}
+
+/// One status line: label, up to three right-aligned value columns, unit,
+/// note. Fixed widths so `watch` output doesn't jitter between refreshes.
+fn row(label: &str, vals: &[String], unit: &str, note: &str) {
+    let mut cols = String::new();
+    for i in 0..3 {
+        cols += &format!("{:>9}", vals.get(i).map(String::as_str).unwrap_or(""));
+    }
+    let line = format!("{label:<13}{cols}  {unit:<6} {note}");
+    println!("{}", line.trim_end());
+}
+
+fn age(ms: impl std::fmt::Display) -> String {
+    format!("({ms} ms old)")
 }
 
 fn watch_sensors(link: &Link, cli: &Cli, rate: f64, count: u64) -> Result<()> {
@@ -499,5 +500,5 @@ fn hms(ms: i64) -> String {
 }
 
 fn hex(b: &[u8]) -> String {
-    b.iter().map(|x| format!("{x:02x}")).collect()
+    b.iter().map(|x: &u8| format!("{x:02x}")).collect()
 }
