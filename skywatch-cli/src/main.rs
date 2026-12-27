@@ -8,10 +8,7 @@ use aurora_link::{Link, LinkError, LinkOptions, PortInfo, Sensors, State};
 use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
-#[command(
-    version,
-    about = "Ground tool for AURORA, over SMP"
-)]
+#[command(version, about = "Ground tool for AURORA, over SMP")]
 struct Cli {
     /// Serial port of the flight computer. Default: the only ESP32-S3
     /// USB-Serial-JTAG port, if there is exactly one
@@ -357,7 +354,12 @@ fn print_sensors(s: &Sensors) {
         Some(imu) => {
             let a = imu.accel_mps2();
             let g = imu.gyro_radps();
-            row("Accel", &a.map(|x| format!("{x:.3}")), "m/s²", &age(imu.age_ms));
+            row(
+                "Accel",
+                &a.map(|x| format!("{x:.3}")),
+                "m/s²",
+                &age(imu.age_ms),
+            );
             row("Gyro", &g.map(|x| format!("{x:.3}")), "rad/s", "");
         }
         None => row("IMU", &dash(), "", ""),
@@ -366,7 +368,12 @@ fn print_sensors(s: &Sensors) {
         Some(b) => {
             let p = format!("{:.1}", b.pressure_pa() / 100.0);
             row("Pressure", &[p], "hPa", &age(b.age_ms));
-            row("Temperature", &[format!("{:.2}", b.temperature_c())], "°C", "");
+            row(
+                "Temperature",
+                &[format!("{:.2}", b.temperature_c())],
+                "°C",
+                "",
+            );
         }
         None => row("Baro", &dash(), "", ""),
     }
@@ -381,13 +388,22 @@ fn print_sensors(s: &Sensors) {
                 "Orientation",
                 &o.map(|x| opt(x, 1)),
                 "°",
-                if f.calibrated { "calibrated" } else { "not calibrated" },
+                if f.calibrated {
+                    "calibrated"
+                } else {
+                    "not calibrated"
+                },
             );
         }
         None => row("Flight", &dash(), "", "(state machine not started)"),
     }
     match &s.vbat {
-        Some(v) => row("Battery", &[format!("{:.2}", v.voltage_v())], "V", &age(v.age_ms)),
+        Some(v) => row(
+            "Battery",
+            &[format!("{:.2}", v.voltage_v())],
+            "V",
+            &age(v.age_ms),
+        ),
         None => row("Battery", &dash(), "", "(no battery source in this build)"),
     }
 }
