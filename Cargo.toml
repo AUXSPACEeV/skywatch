@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["aurora-link", "skywatch-gui"]
+members = ["aurora-link", "skywatch-cli", "skywatch-gui"]
 
 [workspace.package]
 edition = "2024"
@@ -30,6 +30,8 @@ tracing    = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 toml       = "0.8"
 rfd        = "0.15"
+clap       = { version = "4", features = ["derive", "env"] }
+serde_json = "1"
 
 [profile.release]
 lto = "thin"
