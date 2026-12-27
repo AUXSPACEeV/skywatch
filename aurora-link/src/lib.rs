@@ -16,12 +16,16 @@ use std::time::{Duration, Instant};
 
 use mcumgr_toolkit::MCUmgrClient;
 use mcumgr_toolkit::client::MCUmgrClientError;
+use mcumgr_toolkit::commands::McuMgrCommand;
 use mcumgr_toolkit::commands::image::ImageState;
 use mcumgr_toolkit::connection::ExecuteError;
 use mcumgr_toolkit::smp_errors::DeviceError;
 use mcumgr_toolkit::transport::{ReceiveError, SendError};
 
-pub use aurora::{AuroraErr, FlightState, ImageStatus, Sensors, State};
+pub use aurora::{
+    AuroraErr, FlightState, ImageStatus, Sensors, State, ThresholdError, ThresholdField,
+    ThresholdInfo, ThresholdValues, Thresholds, ThresholdsWrite, ThresholdsWritten,
+};
 pub use ciborium;
 pub use mcumgr_toolkit;
 pub use port::Shell;
@@ -259,26 +263,49 @@ impl Link {
         Ok(rtt)
     }
 
+    /// Sends a command and decodes its response
+    fn run<C: McuMgrCommand>(&self, cmd: &C) -> Result<C::Response, LinkError> {
+        self.map(self.client.raw_command(cmd))
+    }
+
     /// aurora `state`
     pub fn state(&self) -> Result<State, LinkError> {
-        self.map(
-            self.client
-                .raw_command(&aurora::StateCmd::new(self.aurora_group)),
-        )
+        self.run(&aurora::StateCmd::new(self.aurora_group))
     }
 
     /// aurora `sensors`
     pub fn sensors(&self) -> Result<Sensors, LinkError> {
-        self.map(
-            self.client
-                .raw_command(&aurora::SensorsCmd::new(self.aurora_group)),
-        )
+        self.run(&aurora::SensorsCmd::new(self.aurora_group))
+    }
+
+    /// aurora `threshold_info`: names, units, limits and factory defaults
+    pub fn threshold_info(&self) -> Result<ThresholdInfo, LinkError> {
+        self.run(&aurora::ThresholdInfoCmd::new(self.aurora_group))
+    }
+
+    /// aurora `thresholds`: the running set
+    pub fn thresholds(&self) -> Result<ThresholdValues, LinkError> {
+        let read = self.run(&aurora::ThresholdsCmd::new(self.aurora_group))?;
+        Ok(read.values)
+    }
+
+    /// aurora `thresholds` write. All or nothing: one bad entry rejects the
+    /// whole request. Only in `IDLE`; refused with
+    /// [`MGMT_ERR_EBADSTATE`] otherwise (also after landing).
+    ///
+    /// Check the request with [`ThresholdInfo::check`] first: the device's
+    /// error doesn't say which field it rejected.
+    pub fn write_thresholds(
+        &self,
+        request: ThresholdsWrite,
+    ) -> Result<ThresholdsWritten, LinkError> {
+        self.run(&aurora::ThresholdsWriteCmd::new(self.aurora_group, request))
     }
 
     /// Any command, untyped. Errors in the response are returned as
     /// [`LinkError::Device`] like for the typed calls
     pub fn raw(&self, cmd: &aurora::RawCmd) -> Result<ciborium::Value, LinkError> {
-        self.map(self.client.raw_command(cmd))
+        self.run(cmd)
     }
 
     /// Image list (MCUmgr image group). `ENOTSUP` on boards without it
