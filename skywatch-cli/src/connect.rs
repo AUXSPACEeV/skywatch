@@ -7,7 +7,7 @@ use aurora_link::{Link, LinkOptions, PortInfo};
 
 use crate::Global;
 
-/// Opens the link on `--port`, or on the only flight computer port there is
+/// Opens the link on `--port`, or on the only flight computer port there is.
 pub fn connect(global: &Global) -> Result<Link> {
     let path = match &global.port {
         Some(p) => p.clone(),
@@ -23,7 +23,7 @@ pub fn connect(global: &Global) -> Result<Link> {
 }
 
 /// The only ESP32-S3 USB-Serial-JTAG port, by its stable by-id name if
-/// there is one
+/// there is one.
 fn pick_port() -> Result<String> {
     let candidates: Vec<PortInfo> = aurora_link::list_ports()
         .into_iter()

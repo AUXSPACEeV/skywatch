@@ -85,12 +85,12 @@ pub fn run(global: &Global, args: &Args) -> Result<()> {
 // Reading
 // ---------------------------------------------------------------------------
 
-/// `thresholds` / `thresholds show`
+/// `thresholds` and `thresholds show`.
 fn show(link: &Link, info: &ThresholdInfo, global: &Global) -> Result<()> {
     let running = link.thresholds().context("reading the thresholds")?;
 
     if global.json {
-        /// A field of `threshold_info` with its running value
+        /// A field of `threshold_info` with its running value.
         #[derive(serde::Serialize)]
         struct Row<'a> {
             #[serde(flatten)]
@@ -138,7 +138,7 @@ fn show(link: &Link, info: &ThresholdInfo, global: &Global) -> Result<()> {
     Ok(())
 }
 
-/// `thresholds info`
+/// `thresholds info`.
 fn show_info(info: &ThresholdInfo, global: &Global) -> Result<()> {
     if global.json {
         println!("{}", serde_json::to_string(info)?);
@@ -171,7 +171,7 @@ fn show_info(info: &ThresholdInfo, global: &Global) -> Result<()> {
 // Writing
 // ---------------------------------------------------------------------------
 
-/// One threshold that a write changes
+/// One threshold that a write changes.
 struct Change<'a> {
     field: &'a ThresholdField,
     old: Option<i32>,
@@ -179,7 +179,7 @@ struct Change<'a> {
 }
 
 /// `thresholds set` and `thresholds defaults`: preview, confirm, write,
-/// report
+/// report.
 fn apply(
     link: &Link,
     info: &ThresholdInfo,
@@ -216,7 +216,7 @@ fn apply(
 }
 
 /// Thresholds only change in IDLE. Asking first gives a clearer message
-/// than the refused write, and before the confirmation question
+/// than the refused write, and before the confirmation question.
 fn ensure_idle(link: &Link) -> Result<()> {
     let state = link.state().context("reading the flight state")?;
     if state.flight_state() != Some(FlightState::Idle) {
@@ -229,7 +229,7 @@ fn ensure_idle(link: &Link) -> Result<()> {
 }
 
 /// The thresholds whose value differs between `running` and `expected`,
-/// in the board's order
+/// in the board's order.
 fn changes<'a>(
     info: &'a ThresholdInfo,
     running: &ThresholdValues,
@@ -265,7 +265,7 @@ fn print_changes(changes: &[Change]) {
     table.print();
 }
 
-/// The outcome: nothing to do (`saved` is `None`), or written
+/// The outcome: nothing to do (`saved` is `None`), or written.
 fn report(global: &Global, changes: &[Change], saved: Option<bool>) {
     if global.json {
         let changes: Vec<_> = changes
@@ -285,7 +285,7 @@ fn report(global: &Global, changes: &[Change], saved: Option<bool>) {
     }
 }
 
-/// Asks a yes/no question on the terminal. Anything but yes cancels
+/// Asks a yes/no question on the terminal. Anything but yes cancels.
 fn confirm(question: &str) -> Result<()> {
     if !std::io::stdin().is_terminal() {
         bail!("no terminal to ask \"{question}\" on; pass --yes to confirm");
@@ -299,7 +299,7 @@ fn confirm(question: &str) -> Result<()> {
     }
 }
 
-/// Adds what the error means for the thresholds
+/// Adds what the error means for the thresholds.
 fn explain_write_error(e: LinkError) -> anyhow::Error {
     use aurora_link::{AuroraErr, DeviceErr};
     let hint = match &e {
@@ -315,7 +315,7 @@ fn explain_write_error(e: LinkError) -> anyhow::Error {
     anyhow::Error::new(e).context(hint)
 }
 
-/// Parses `NAME=VALUE`
+/// Parses `NAME=VALUE`.
 fn parse_assignment(s: &str) -> Result<(String, i32), String> {
     let (name, value) = s
         .split_once('=')

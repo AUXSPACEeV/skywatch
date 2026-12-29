@@ -24,29 +24,29 @@ use crossbeam_channel::{Receiver, RecvTimeoutError, Sender, TrySendError, bounde
 use mcumgr_toolkit::transport::serial::ConfigurableTimeout;
 use serialport::SerialPort;
 
-/// First line of an SMP packet
+/// First line of an SMP packet.
 const HDR_FIRST: [u8; 2] = [0x06, 0x09];
-/// Continuation line of an SMP packet
+/// Continuation line of an SMP packet.
 const HDR_CONT: [u8; 2] = [0x04, 0x14];
 /// An SMP line is at most 127 bytes (`MCUMGR_SERIAL_MAX_FRAME`); anything
-/// longer without a newline is not one
+/// longer without a newline is not one.
 const MAX_FRAME_LINE: usize = 256;
 /// Shell output chunks buffered for a reader that isn't keeping up; beyond
-/// this, shell output is dropped rather than growing without bound
+/// this, shell output is dropped rather than growing without bound.
 const SHELL_BACKLOG: usize = 1024;
-/// How often the reader thread checks whether it should stop
+/// How often the reader thread checks whether it should stop.
 const READ_POLL: Duration = Duration::from_millis(20);
 
-/// The write half, shared by SMP and the shell
+/// The write half, shared by SMP and the shell.
 struct Writer {
     port: Box<dyn SerialPort>,
-    /// When the last SMP line ended, for the gap before the next one
+    /// When the last SMP line ended, for the gap before the next one.
     last_line: Option<Instant>,
 }
 
 type SharedWriter = Arc<Mutex<Writer>>;
 
-/// Keeps the reader thread alive; stops it when dropped
+/// Keeps the reader thread alive; stops it when dropped.
 pub(crate) struct Reader {
     stop: Arc<AtomicBool>,
     thread: Option<JoinHandle<()>>,
@@ -61,7 +61,7 @@ impl Drop for Reader {
     }
 }
 
-/// Opens `path` and starts the reader thread
+/// Opens `path` and starts the reader thread.
 pub(crate) fn open(
     path: &str,
     baud: u32,
@@ -148,18 +148,18 @@ fn read_loop(
 /// What one chunk of input split into.
 #[derive(Default, Debug, PartialEq)]
 struct Split {
-    /// Complete SMP lines, header included, `\n`-terminated, `\r` removed
+    /// Complete SMP lines, header included, `\n`-terminated, `\r` removed.
     smp: Vec<Vec<u8>>,
-    /// Shell output, in order
+    /// Shell output, in order.
     shell: Vec<u8>,
 }
 
-/// Splits the port's byte stream into SMP lines and shell output
+/// Splits the port's byte stream into SMP lines and shell output.
 #[derive(Default)]
 struct Demux {
-    /// `Some` while inside an SMP line
+    /// `Some` while inside an SMP line.
     frame: Option<Vec<u8>>,
-    /// First byte of a possible SMP header, held back until the next byte
+    /// First byte of a possible SMP header, held back until the next byte.
     held: Option<u8>,
 }
 
@@ -206,7 +206,7 @@ impl Demux {
 }
 
 /// SMP's view of the port: reads only SMP lines, writes with a gap between
-/// lines. mcumgr-toolkit uses it like a serial port
+/// lines. mcumgr-toolkit uses it like a serial port.
 pub(crate) struct SmpPipe {
     writer: SharedWriter,
     rx: Receiver<Vec<u8>>,
@@ -245,7 +245,7 @@ impl Read for SmpPipe {
 
 impl Write for SmpPipe {
     /// mcumgr-toolkit writes each SMP line with one `write_all`, so a call
-    /// here is one whole line
+    /// here is one whole line.
     fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
         let mut w = self.writer.lock().unwrap();
         if let Some(last) = w.last_line {
@@ -276,7 +276,7 @@ impl ConfigurableTimeout for SmpPipe {
     }
 }
 
-/// The shell's view of the port: everything that isn't SMP
+/// The shell's view of the port: everything that isn't SMP.
 #[derive(Clone)]
 pub struct Shell {
     writer: SharedWriter,
@@ -286,7 +286,7 @@ pub struct Shell {
 impl Shell {
     /// Shell output as it arrives, in chunks. The channel closes when the
     /// port does. If nobody reads it, old output is dropped once
-    /// about a thousand chunks are waiting
+    /// about a thousand chunks are waiting.
     pub fn output(&self) -> &Receiver<Vec<u8>> {
         &self.rx
     }

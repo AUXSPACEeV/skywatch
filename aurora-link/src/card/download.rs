@@ -21,46 +21,43 @@ use std::path::{Path, PathBuf};
 
 use crate::{Link, LinkError};
 
-/// What to do with a local file that is already there
+/// What to do with a local file that is already there.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum IfExists {
-    /// Continue after it if it is the start of the file on the board
+    /// Continue after it if it is the start of the file on the board.
     Resume,
-    /// Download the whole file again and overwrite it
+    /// Download the whole file again and overwrite it.
     Replace,
 }
 
-/// What the local file holds, compared with the file on the board
+/// What the local file holds, compared with the file on the board.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LocalCopy {
-    /// Nothing to continue from: there is no local file, or it is replaced
+    /// Nothing to continue from: there is no local file, or it is replaced.
     New,
-    /// The first `len` bytes: the download continues after them
-    Partial {
-        /// Bytes already there
-        len: u64,
-    },
-    /// The whole file: nothing left to fetch
+    /// The first `len` bytes: the download continues after them.
+    Partial { len: u64 },
+    /// The whole file: nothing left to fetch.
     Complete,
-    /// Something else: the download starts from the beginning
+    /// Something else: the download starts from the beginning.
     Different,
 }
 
-/// A download, ready to run with [`Link::download`]
+/// A download, ready to run with [`Link::download`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DownloadPlan {
-    /// Path on the board
+    /// Path on the board.
     pub remote: String,
-    /// Where the file goes
+    /// Where the file goes.
     pub local: PathBuf,
-    /// Size of the file on the board, and so of the finished local file
+    /// Size of the file on the board, and so of the finished local file.
     pub size: u64,
-    /// What the local file holds now
+    /// What the local file holds now.
     pub local_copy: LocalCopy,
 }
 
 impl DownloadPlan {
-    /// Offset at which fetching starts
+    /// Offset at which fetching starts.
     pub fn resume_at(&self) -> u64 {
         match self.local_copy {
             LocalCopy::New | LocalCopy::Different => 0,
@@ -69,64 +66,61 @@ impl DownloadPlan {
         }
     }
 
-    /// Bytes still to fetch
+    /// Bytes still to fetch.
     pub fn remaining(&self) -> u64 {
         self.size - self.resume_at()
     }
 }
 
-/// How far a download has come
+/// How far a download has come.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DownloadProgress {
-    /// Bytes of the file that are in the local file
+    /// Bytes of the file that are in the local file.
     pub done: u64,
-    /// Size of the file
+    /// Size of the file.
     pub total: u64,
 }
 
-/// A finished, checked download
+/// A finished, checked download.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Downloaded {
-    /// Size of the file
     pub size: u64,
-    /// Bytes fetched this time; less than `size` after a resume
+    /// Bytes fetched this time; less than `size` after a resume.
     pub fetched: u64,
 }
 
-/// Why a download failed. The part that arrived stays in the local file
+/// Why a download failed. The part that arrived stays in the local file.
 #[derive(Debug, thiserror::Error)]
 pub enum DownloadError {
-    /// A request to the board failed
+    /// A request to the board failed.
     #[error(transparent)]
     Link(#[from] LinkError),
-    /// The local file could not be read or written
+    /// The local file could not be read or written.
     #[error("{}: {source}", path.display())]
     Local {
-        /// The local file
         path: PathBuf,
-        /// Why
         #[source]
         source: io::Error,
     },
-    /// The file on the board got shorter while it was downloaded
+    /// The file on the board got shorter while it was downloaded.
     #[error("the file on the board ends after {at} bytes, before its size of {size} bytes")]
     Truncated {
-        /// Where the board's file ended
+        /// Where the board's file ended.
         at: u64,
-        /// Its size when the download was planned
+        /// Its size when the download was planned.
         size: u64,
     },
-    /// The finished local file differs from the one on the board
+    /// The finished local file differs from the one on the board.
     #[error(
         "the download differs from the file on the board (CRC32 {local:08x} here, {board:08x} there)"
     )]
     Mismatch {
-        /// CRC32 of the local file
+        /// CRC32 of the local file.
         local: u32,
-        /// CRC32 of the file on the board
+        /// CRC32 of the file on the board.
         board: u32,
     },
-    /// The progress callback asked to stop
+    /// The progress callback asked to stop.
     #[error("download cancelled")]
     Cancelled,
 }
@@ -164,9 +158,9 @@ impl Link {
     /// `progress` is called after every chunk; [`ControlFlow::Break`]
     /// stops the download with [`DownloadError::Cancelled`]. After the last
     /// chunk (`done == total`) comes the CRC32 check, which takes the board
-    /// about a second per MiB. A plan whose
-    /// local copy is [`LocalCopy::Complete`] was checked when it was made,
-    /// so nothing is sent.
+    /// about a second per MiB. A plan whose local copy is
+    /// [`LocalCopy::Complete`] was checked when it was made, so nothing is
+    /// sent.
     pub fn download(
         &self,
         plan: &DownloadPlan,
@@ -183,7 +177,7 @@ impl Link {
         })
     }
 
-    /// What the local file holds of the board's `size` bytes of `remote`
+    /// What the local file holds of the board's `size` bytes of `remote`.
     fn compare_local_copy(
         &self,
         remote: &str,
@@ -213,7 +207,7 @@ impl Link {
     }
 
     /// Fetches the chunks from [`DownloadPlan::resume_at`] to the end and
-    /// writes them to the local file
+    /// writes them to the local file.
     fn fetch(
         &self,
         plan: &DownloadPlan,
@@ -258,7 +252,7 @@ impl Link {
         Ok(())
     }
 
-    /// Compares the CRC32 of the whole local file with the board's
+    /// Compares the CRC32 of the whole local file with the board's.
     fn verify(&self, plan: &DownloadPlan) -> Result<(), DownloadError> {
         let local = crc32_of_file(&plan.local, plan.size).map_err(local_error(&plan.local))?;
         let board = self.file_crc32(&plan.remote, 0, plan.size)?;
@@ -270,7 +264,7 @@ impl Link {
 }
 
 /// Opens `path` for writing at `offset`, creating it if needed and
-/// dropping anything after `offset`
+/// dropping anything after `offset`.
 fn open_at(path: &Path, offset: u64) -> io::Result<File> {
     let mut file = OpenOptions::new()
         .write(true)
@@ -282,7 +276,7 @@ fn open_at(path: &Path, offset: u64) -> io::Result<File> {
     Ok(file)
 }
 
-/// CRC32 of the first `len` bytes of a local file
+/// CRC32 of the first `len` bytes of a local file.
 fn crc32_of_file(path: &Path, len: u64) -> io::Result<u32> {
     let mut reader = File::open(path)?.take(len);
     let mut hasher = crc32fast::Hasher::new();
@@ -296,7 +290,7 @@ fn crc32_of_file(path: &Path, len: u64) -> io::Result<u32> {
     }
 }
 
-/// Turns an I/O error on the local file `path` into a [`DownloadError`]
+/// Turns an I/O error on the local file `path` into a [`DownloadError`].
 fn local_error(path: &Path) -> impl Fn(io::Error) -> DownloadError + '_ {
     move |source| DownloadError::Local {
         path: path.to_owned(),

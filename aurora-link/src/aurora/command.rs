@@ -4,7 +4,7 @@
 use mcumgr_toolkit::commands::McuMgrCommand;
 use serde::Serialize;
 
-/// The request of a command without arguments: an empty CBOR map
+/// The request of a command without arguments: an empty CBOR map.
 #[derive(Debug, Clone, Copy, Default, Serialize)]
 pub struct Empty {}
 
@@ -22,14 +22,14 @@ macro_rules! read_command {
         $(#[$doc])*
         #[derive(Debug, Clone, Copy)]
         pub struct $name {
-            /// SMP group the aurora commands are registered under
+            /// SMP group the aurora commands are registered under.
             pub group: u16,
             payload: $crate::aurora::Empty,
         }
 
         impl $name {
             /// The command in the given group (normally
-            /// [`GROUP_ID`](crate::aurora::GROUP_ID))
+            /// [`GROUP_ID`](crate::aurora::GROUP_ID)).
             pub fn new(group: u16) -> Self {
                 Self { group, payload: $crate::aurora::Empty {} }
             }
@@ -55,16 +55,14 @@ macro_rules! read_command {
 }
 
 /// Any command with an untyped payload and response:
-/// for debugging and for commands this crate doesn't know yet
+/// for debugging and for commands this crate doesn't know yet.
 #[derive(Debug, Clone)]
 pub struct RawCmd {
-    /// false: read only
+    /// Send as a write instead of a read.
     pub write: bool,
-    /// SMP group
     pub group: u16,
-    /// Command ID
     pub id: u8,
-    /// Request payload. An empty map for commands without arguments
+    /// Request payload. An empty map for commands without arguments.
     pub payload: ciborium::Value,
 }
 

@@ -1,7 +1,9 @@
 //! Checks that SMP and the shell share the port cleanly: polls `sensors` at
 //! 50 Hz while sending a read-only shell command, and prints both results.
 //!
+//! ```text
 //! cargo run -p aurora-link --example shell_while_polling -- /dev/ttyACM1
+//! ```
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};

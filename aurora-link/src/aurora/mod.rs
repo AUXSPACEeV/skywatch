@@ -23,43 +23,43 @@ pub use thresholds::{
     ThresholdsCmd, ThresholdsWrite, ThresholdsWriteCmd, ThresholdsWritten,
 };
 
-/// Default SMP group of the aurora commands (`CONFIG_AURORA_MGMT_GROUP_ID`)
+/// Default SMP group of the aurora commands (`CONFIG_AURORA_MGMT_GROUP_ID`).
 pub const GROUP_ID: u16 = 64;
 
 /// Command IDs (`enum aurora_mgmt_id`).
 pub mod id {
-    /// State machine status
+    /// State machine status.
     pub const STATE: u8 = 0;
-    /// Read / write the thresholds
+    /// Read / write the thresholds.
     pub const THRESHOLDS: u8 = 1;
-    /// Threshold names, units and limits
+    /// Threshold names, units and limits.
     pub const THRESHOLD_INFO: u8 = 2;
-    /// Latest sample of every source
+    /// Latest sample of every source.
     pub const SENSORS: u8 = 3;
-    /// Log directories and files
+    /// Directories and files on the SD card.
     pub const FILES: u8 = 4;
 }
 
-/// Helpers for the decoding tests of the submodules
+/// Helpers for the decoding tests of the submodules.
 #[cfg(test)]
 mod test_util {
     use serde::Serialize;
     use serde::de::DeserializeOwned;
 
-    /// CBOR bytes of `v`
+    /// CBOR bytes of `v`.
     pub fn encode<T: Serialize>(v: &T) -> Vec<u8> {
         let mut out = Vec::new();
         ciborium::into_writer(v, &mut out).unwrap();
         out
     }
 
-    /// Decodes CBOR bytes, panicking on errors
+    /// Decodes CBOR bytes, panicking on errors.
     pub fn decode<T: DeserializeOwned>(bytes: &[u8]) -> T {
         ciborium::from_reader(bytes).unwrap()
     }
 
     /// Encodes `v` and decodes the bytes as `T`: what a response built
-    /// with `cbor!` looks like to the typed decoder
+    /// with `cbor!` looks like to the typed decoder.
     pub fn roundtrip<T: DeserializeOwned>(v: &impl Serialize) -> T {
         decode(&encode(v))
     }

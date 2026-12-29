@@ -25,14 +25,14 @@ pub use fs_err::{FS_GROUP, FsErr};
 use crate::aurora::{FileDirsCmd, FileListCmd};
 use crate::{Link, LinkError};
 
-/// What a directory on the card holds
+/// What a directory on the card holds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum FileKind {
     /// Flight logs of the data logger (`flight_N.bin`), and the state
-    /// audit files of older firmware
+    /// audit files of older firmware.
     Flight,
-    /// Messages of the Zephyr logger (`LOG.NNNN`)
+    /// Messages of the Zephyr logger (`LOG.NNNN`).
     Log,
 }
 
@@ -55,37 +55,36 @@ impl FileKind {
     }
 }
 
-/// A directory the board exposes on its card
+/// A directory the board exposes on its card.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct CardDir {
-    /// Absolute path, e.g. `/MMC:/DATA`
+    /// Absolute path, e.g. `/MMC:/DATA`.
     pub path: String,
-    /// What it holds
     pub kind: FileKind,
 }
 
-/// A file in one of the exposed directories
+/// A file in one of the exposed directories.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct CardFile {
-    /// The directory, e.g. `/MMC:/DATA`
+    /// The directory, e.g. `/MMC:/DATA`.
     pub dir: String,
-    /// The file name, e.g. `flight_0.bin`
+    /// The file name, e.g. `flight_0.bin`.
     pub name: String,
-    /// Size in bytes when it was listed
+    /// Size in bytes when it was listed.
     pub size: u64,
-    /// What it is, from its directory
+    /// What it is, from its directory.
     pub kind: FileKind,
 }
 
 impl CardFile {
-    /// Full path on the board, e.g. `/MMC:/DATA/flight_0.bin`
+    /// Full path on the board, e.g. `/MMC:/DATA/flight_0.bin`.
     pub fn path(&self) -> String {
         format!("{}/{}", self.dir, self.name)
     }
 }
 
 impl Link {
-    /// The directories the board exposes on its card
+    /// The directories the board exposes on its card.
     pub fn card_dirs(&self) -> Result<Vec<CardDir>, LinkError> {
         let listing = self.run(&FileDirsCmd::new(self.aurora_group))?;
         let dirs = listing

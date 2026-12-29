@@ -84,7 +84,7 @@ pub fn run(global: &Global) -> Result<()> {
     Ok(())
 }
 
-/// "IDLE (simple backend): on ground, writable"
+/// The state in one line, e.g. "IDLE (simple backend): on ground, writable".
 pub fn describe_state(s: &State) -> String {
     let mut out = format!("{} ({} backend): ", s.state, s.backend_name());
     out += if s.in_flight {

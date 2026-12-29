@@ -8,28 +8,25 @@ use serde::{Deserialize, Serialize};
 use super::id;
 
 read_command!(
-    /// `sensors` (ro)
+    /// `sensors` (ro).
     SensorsCmd,
     id::SENSORS,
     Sensors
 );
 
 /// Response of `sensors`. A source that isn't built in, or hasn't delivered
-/// a sample yet, is `None`
+/// a sample yet, is `None`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Sensors {
-    /// Device uptime when the response was built, ms
+    /// Device uptime when the response was built, ms.
     pub uptime_ms: i64,
-    /// Latest IMU sample
     #[serde(default)]
     pub imu: Option<Imu>,
-    /// Latest barometer sample
     #[serde(default)]
     pub baro: Option<Baro>,
-    /// Latest state machine inputs
+    /// Latest state machine inputs.
     #[serde(default)]
     pub flight: Option<Flight>,
-    /// Latest battery sample
     #[serde(default)]
     pub vbat: Option<Vbat>,
 }
@@ -62,110 +59,108 @@ fn milli_opt(v: Option<i64>) -> Option<f64> {
     v.map(milli)
 }
 
-/// IMU sample, sensor frame
+/// IMU sample, sensor frame.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Imu {
-    /// Age of the sample, ms
+    /// Age of the sample, ms.
     pub age_ms: i64,
-    /// Acceleration x, y, z in mm/s^2
+    /// Acceleration x, y, z in mm/s^2.
     #[serde(deserialize_with = "three")]
     pub accel: [i64; 3],
-    /// Angular rate x, y, z in mrad/s
+    /// Angular rate x, y, z in mrad/s.
     #[serde(deserialize_with = "three")]
     pub gyro: [i64; 3],
 }
 
 impl Imu {
-    /// Acceleration in m/s^2
+    /// Acceleration in m/s^2.
     pub fn accel_mps2(&self) -> [f64; 3] {
         milli3(self.accel)
     }
-    /// Angular rate in rad/s
+    /// Angular rate in rad/s.
     pub fn gyro_radps(&self) -> [f64; 3] {
         milli3(self.gyro)
     }
 }
 
-/// Barometer sample
+/// Barometer sample.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Baro {
-    /// Age of the sample, ms
+    /// Age of the sample, ms.
     pub age_ms: i64,
-    /// Pressure in Pa (thousandths of Zephyr's kPa)
+    /// Pressure in Pa (thousandths of Zephyr's kPa).
     pub pressure: i64,
-    /// Temperature in m°C (milli, not meter. Dumbass)
+    /// Temperature in m°C (millidegrees Celsius).
     pub temperature: i64,
 }
 
 impl Baro {
-    /// Pressure in Pa
-    ///
-    /// Zephyr's `SENSOR_CHAN_PRESS` is in kPa, sent in thousandths: the wire
-    /// value is Pa
+    /// Pressure in Pa. Zephyr's `SENSOR_CHAN_PRESS` is in kPa, sent in
+    /// thousandths, so the wire value already is Pa.
     pub fn pressure_pa(&self) -> f64 {
         self.pressure as f64
     }
-    /// Temperature in °C
+    /// Temperature in °C.
     pub fn temperature_c(&self) -> f64 {
         milli(self.temperature)
     }
 }
 
-/// State machine inputs. A value that wasn't a finite number is `None`
+/// State machine inputs. A value that wasn't a finite number is `None`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Flight {
-    /// Age of the inputs, ms
+    /// Age of the inputs, ms.
     pub age_ms: i64,
-    /// Altitude above the pad, mm
+    /// Altitude above the pad, mm.
     pub altitude: Option<i64>,
-    /// Vertical speed, mm/s
+    /// Vertical speed, mm/s.
     pub velocity: Option<i64>,
-    /// Acceleration magnitude, mm/s^2
+    /// Acceleration magnitude, mm/s^2.
     pub acceleration: Option<i64>,
-    /// Vertical acceleration without gravity, mm/s^2
+    /// Vertical acceleration without gravity, mm/s^2.
     pub accel_vert: Option<i64>,
     /// Orientation in m°, as the firmware defines it (two tilt angles and a
-    /// roll angle, not a compass heading)
+    /// roll angle, not a compass heading).
     #[serde(deserialize_with = "three")]
     pub orientation: [Option<i64>; 3],
-    /// Attitude calibration done
+    /// Attitude calibration done.
     pub calibrated: bool,
 }
 
 impl Flight {
-    /// Altitude above the pad, m
+    /// Altitude above the pad, m.
     pub fn altitude_m(&self) -> Option<f64> {
         milli_opt(self.altitude)
     }
-    /// Vertical speed, m/s
+    /// Vertical speed, m/s.
     pub fn velocity_mps(&self) -> Option<f64> {
         milli_opt(self.velocity)
     }
-    /// Acceleration magnitude, m/s^2
+    /// Acceleration magnitude, m/s^2.
     pub fn acceleration_mps2(&self) -> Option<f64> {
         milli_opt(self.acceleration)
     }
-    /// Vertical acceleration without gravity, m/s^2
+    /// Vertical acceleration without gravity, m/s^2.
     pub fn accel_vert_mps2(&self) -> Option<f64> {
         milli_opt(self.accel_vert)
     }
-    /// Orientation in degrees
+    /// Orientation in degrees.
     pub fn orientation_deg(&self) -> [Option<f64>; 3] {
         self.orientation.map(milli_opt)
     }
 }
 
-/// Battery sample
+/// Battery sample.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Vbat {
-    /// Age of the sample, ms
+    /// Age of the sample, ms.
     pub age_ms: i64,
-    /// Battery voltage, mV
+    /// Battery voltage, mV.
     pub voltage: i64,
 }
 
 impl Vbat {
-    /// Battery voltage, V
+    /// Battery voltage, V.
     pub fn voltage_v(&self) -> f64 {
         milli(self.voltage)
     }
@@ -226,7 +221,7 @@ mod tests {
     }
 
     /// zcbor (without ZCBOR_CANONICAL) sends indefinite-length maps and
-    /// lists, each closed by a break byte (0xff)
+    /// lists, each closed by a break byte (0xff).
     #[test]
     fn decodes_indefinite_length_lists() {
         let mut b = vec![0xbf];

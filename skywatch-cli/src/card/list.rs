@@ -40,7 +40,7 @@ pub fn run(listing: &Listing, global: &Global) -> Result<()> {
     Ok(())
 }
 
-/// A heading and a table of one directory's files
+/// A heading and a table of one directory's files.
 fn print_dir(dir: &str, files: &[&CardFile], what: &str) {
     let heading = capitalized(what);
     if files.is_empty() {
@@ -56,7 +56,7 @@ fn print_dir(dir: &str, files: &[&CardFile], what: &str) {
     table.print();
 }
 
-/// The totals, and how to download
+/// The totals, and how to download.
 fn print_summary(listing: &Listing) {
     let files = listing.files;
     let count = listing.found.len();
@@ -73,7 +73,7 @@ fn print_summary(listing: &Listing) {
     );
 }
 
-/// `{"dirs": [...], "files": [{dir, name, path, size}]}`
+/// The listing as `{"dirs": [...], "files": [{dir, name, path, size}]}`.
 fn print_json(listing: &Listing) {
     let dirs: Vec<&str> = listing.dirs.iter().map(|d| d.path.as_str()).collect();
     let files: Vec<_> = listing
@@ -86,7 +86,7 @@ fn print_json(listing: &Listing) {
     println!("{}", serde_json::json!({ "dirs": dirs, "files": files }));
 }
 
-/// "flight logs" → "Flight logs"
+/// Capitalizes the first letter: "flight logs" → "Flight logs".
 fn capitalized(text: &str) -> String {
     let mut chars = text.chars();
     match chars.next() {

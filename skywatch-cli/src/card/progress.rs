@@ -15,24 +15,24 @@ use aurora_link::DownloadProgress;
 
 use crate::format;
 
-/// Width of the bar, in characters
+/// Width of the bar, in characters.
 const BAR_WIDTH: usize = 20;
-/// Redraw at most this often, so a fast download doesn't flood the terminal
+/// Redraw at most this often, so a fast download doesn't flood the terminal.
 const REDRAW_EVERY: Duration = Duration::from_millis(200);
 
-/// Progress of one file's download
+/// Progress of one file's download.
 pub struct ProgressLine {
     name: String,
-    /// Off when stderr is no terminal (piped, or a log file)
+    /// Off when stderr is no terminal (piped, or a log file).
     visible: bool,
     started: Instant,
-    /// Bytes that were there before this download started
+    /// Bytes that were there before this download started.
     resumed_at: u64,
     last_drawn: Option<Instant>,
 }
 
 impl ProgressLine {
-    /// A line for the file `name`. `quiet` hides it, e.g. for `--json`
+    /// A line for the file `name`. `quiet` hides it, e.g. for `--json`.
     pub fn new(name: &str, quiet: bool) -> Self {
         Self {
             name: name.to_owned(),
@@ -43,7 +43,7 @@ impl ProgressLine {
         }
     }
 
-    /// Shows what is happening before the download starts
+    /// Shows what is happening before the download starts.
     pub fn status(&mut self, text: &str) {
         if self.visible {
             eprint!("\r{}  {text}...\x1b[K", self.name);
@@ -53,13 +53,13 @@ impl ProgressLine {
     }
 
     /// The download starts now, at byte `resumed_at`: the rate counts from
-    /// here
+    /// here.
     pub fn start(&mut self, resumed_at: u64) {
         self.started = Instant::now();
         self.resumed_at = resumed_at;
     }
 
-    /// Shows the new progress. Never stops the download
+    /// Shows the new progress. Never stops the download.
     pub fn update(&mut self, progress: DownloadProgress) -> ControlFlow<()> {
         let finished = progress.done >= progress.total;
         let due = self
@@ -74,7 +74,7 @@ impl ProgressLine {
         ControlFlow::Continue(())
     }
 
-    /// Removes the line, to make room for the result
+    /// Removes the line, to make room for the result.
     pub fn clear(&mut self) {
         if self.visible && self.last_drawn.is_some() {
             eprint!("\r\x1b[K");
@@ -112,7 +112,7 @@ impl ProgressLine {
         let _ = std::io::stderr().flush();
     }
 
-    /// Bytes per second fetched so far, once there is enough to tell
+    /// Bytes per second fetched so far, once there is enough to tell.
     fn rate(&self, progress: DownloadProgress) -> Option<f64> {
         let elapsed = self.started.elapsed().as_secs_f64();
         let fetched = progress.done - self.resumed_at;

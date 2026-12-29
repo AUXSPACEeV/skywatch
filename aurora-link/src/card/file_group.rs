@@ -18,13 +18,13 @@ use crate::{Link, LinkError};
 const CRC_MIN_BYTES_PER_SEC: u64 = 256 * 1024;
 
 impl Link {
-    /// Size of a file on the board, in bytes
+    /// Size of a file on the board, in bytes.
     pub(super) fn file_size(&self, path: &str) -> Result<u64, LinkError> {
         Ok(self.run(&FileStatus { name: path })?.len)
     }
 
     /// The bytes of `path` from `offset` on: as many as fit into one
-    /// response (about 1.4 KiB), or none at the end of the file
+    /// response (about 1.4 KiB), or none at the end of the file.
     pub(super) fn read_chunk(&self, path: &str, offset: u64) -> Result<Vec<u8>, LinkError> {
         let chunk = self.run(&FileDownload {
             name: path,
@@ -68,7 +68,7 @@ impl Link {
     }
 
     /// Closes the file the board keeps open between download chunks.
-    /// Without it, the board closes it by itself after a few seconds
+    /// Without it, the board closes it by itself after a few seconds.
     pub(super) fn close_file(&self) -> Result<(), LinkError> {
         self.run(&FileClose).map(|_| ())
     }

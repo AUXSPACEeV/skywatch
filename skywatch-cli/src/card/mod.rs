@@ -1,7 +1,7 @@
 //! Files on the board's SD card, shared by two commands:
 //!
-//! - `flight`: the flight logs of the data logger (`flight_N.bin`)
-//! - `logs`: the files of the Zephyr logger (`LOG.NNNN`)
+//! - `flight`: the flight logs of the data logger (`flight_N.bin`).
+//! - `logs`: the files of the Zephyr logger (`LOG.NNNN`).
 //!
 //! Both list their files and download them. The board gives its card out
 //! only on the ground (IDLE, or landed). A download is saved under the
@@ -19,19 +19,18 @@ use clap::Subcommand;
 use crate::Global;
 use crate::connect::connect;
 
-/// The kind of file a command handles, and how it talks about it
+/// The kind of file a command handles, and how it talks about it.
 pub struct Files {
-    /// Which files
     pub kind: FileKind,
-    /// The command, for hints like "`skywatch-cli flight` lists them"
+    /// The command, for hints like "`skywatch-cli flight` lists them".
     pub command: &'static str,
-    /// One file, e.g. "flight log"
+    /// One file, e.g. "flight log".
     pub one: &'static str,
-    /// Several files, e.g. "flight logs"
+    /// Several files, e.g. "flight logs".
     pub many: &'static str,
 }
 
-/// `skywatch-cli flight`
+/// The files of `skywatch-cli flight`.
 pub const FLIGHT_LOGS: Files = Files {
     kind: FileKind::Flight,
     command: "flight",
@@ -39,7 +38,7 @@ pub const FLIGHT_LOGS: Files = Files {
     many: "flight logs",
 };
 
-/// `skywatch-cli logs`
+/// The files of `skywatch-cli logs`.
 pub const LOG_FILES: Files = Files {
     kind: FileKind::Log,
     command: "logs",
@@ -48,7 +47,7 @@ pub const LOG_FILES: Files = Files {
 };
 
 impl Files {
-    /// The `Files` of the other command, for "that is a log file" hints
+    /// The `Files` of the other command, for "that is a log file" hints.
     fn of_kind(kind: FileKind) -> &'static Files {
         match kind {
             FileKind::Flight => &FLIGHT_LOGS,
@@ -83,7 +82,7 @@ pub fn run(global: &Global, args: &Args, files: &'static Files) -> Result<()> {
 }
 
 /// The board refuses every SD card request unless it is on the ground.
-/// Asking first gives a clearer message than the refusal
+/// Asking first gives a clearer message than the refusal.
 fn ensure_on_ground(link: &Link) -> Result<()> {
     let state = link.state().context("reading the flight state")?;
     if !state.writable {
@@ -95,21 +94,20 @@ fn ensure_on_ground(link: &Link) -> Result<()> {
     Ok(())
 }
 
-/// The files of one kind on the board, directory by directory
+/// The files of one kind on the board, directory by directory.
 pub struct Listing {
-    /// What the command is about
     pub files: &'static Files,
-    /// The directories with files of that kind, in the board's order
+    /// The directories with files of that kind, in the board's order.
     pub dirs: Vec<CardDir>,
-    /// Their files, directory by directory
+    /// Their files, directory by directory.
     pub found: Vec<CardFile>,
-    /// The files of the other kind, to point at the other command
+    /// The files of the other kind, to point at the other command.
     others: Vec<CardFile>,
 }
 
 impl Listing {
     /// Lists every exposed directory: those of `files.kind`, and the
-    /// others for the hint when a name belongs to the other command
+    /// others for the hint when a name belongs to the other command.
     fn read(link: &Link, files: &'static Files) -> Result<Self> {
         let all_dirs = link.card_dirs().map_err(explain_listing_error)?;
 
@@ -136,7 +134,7 @@ impl Listing {
 
     /// The file `wanted` names: its full path, or its name if only one
     /// directory has a file of that name. Case doesn't matter: the card is
-    /// FAT formatted
+    /// FAT formatted.
     fn find(&self, wanted: &str) -> Result<&CardFile> {
         let named = |f: &&CardFile| {
             f.name.eq_ignore_ascii_case(wanted) || f.path().eq_ignore_ascii_case(wanted)
@@ -157,7 +155,7 @@ impl Listing {
         }
     }
 
-    /// "No such file", pointing at the other command if it has one
+    /// "No such file", pointing at the other command if it has one.
     fn not_found(&self, wanted: &str) -> String {
         let elsewhere = self
             .others
@@ -179,7 +177,7 @@ impl Listing {
     }
 }
 
-/// Adds what a failed listing means
+/// Adds what a failed listing means.
 fn explain_listing_error(e: LinkError) -> anyhow::Error {
     let hint = match &e {
         LinkError::Device(DeviceErr::Mgmt(MGMT_ERR_ENOTSUP)) => {
@@ -203,7 +201,7 @@ mod tests {
         }
     }
 
-    /// Log files in two directories, and a flight log
+    /// Log files in two directories, and a flight log.
     fn log_listing() -> Listing {
         Listing {
             files: &LOG_FILES,

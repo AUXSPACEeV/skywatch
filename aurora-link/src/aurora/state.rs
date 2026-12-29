@@ -5,37 +5,37 @@ use serde::{Deserialize, Serialize};
 use super::id;
 
 read_command!(
-    /// `state` (ro)
+    /// `state` (ro).
     StateCmd,
     id::STATE,
     State
 );
 
-/// State machine states (`enum sm_state`)
+/// State machine states (`enum sm_state`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub enum FlightState {
-    /// Idle and unarmed
+    /// Idle and unarmed.
     Idle,
-    /// Armed, waiting for liftoff
+    /// Armed, waiting for liftoff.
     Armed,
-    /// Boost phase
+    /// Boost phase: the motor is burning.
     Boost,
-    /// Motor burnout. TODO: rename to Coast
+    /// Motor burnout: coasting up to apogee.
+    // TODO: rename to Coast
     Burnout,
-    /// Apogee detected
+    /// Apogee detected.
     Apogee,
-    /// Main descent
+    /// Main descent.
     Main,
-    /// Recovery devices deployed or due
+    /// Recovery devices deployed or due.
     Redundant,
-    /// Landed
     Landed,
-    /// State machine error
+    /// State machine error.
     Error,
 }
 
 impl FlightState {
-    /// Maps `state_id`
+    /// Maps `state_id`.
     pub fn from_id(id: u32) -> Option<Self> {
         Some(match id {
             0 => Self::Idle,
@@ -52,49 +52,49 @@ impl FlightState {
     }
 }
 
-/// Boot status of the running firmware (`image` in `state`)
+/// Boot status of the running firmware (`image` in `state`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ImageStatus {
-    /// Confirmed: the vehicle may arm
+    /// Confirmed: the vehicle may arm.
     Confirmed,
-    /// Trial boot after an update, not yet confirmed
+    /// Trial boot after an update, not yet confirmed.
     Unconfirmed,
-    /// An image is marked for test; it is swapped in at the next reset
+    /// An image is marked for test; it is swapped in at the next reset.
     Pending,
-    /// The boot trailer could not be read
+    /// The boot trailer could not be read.
     Unknown,
-    /// A value this version of aurora-link doesn't know
+    /// A value this version of aurora-link doesn't know.
     #[serde(other)]
     Other,
 }
 
-/// Response of `state`
+/// Response of `state`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct State {
-    /// State name, as the firmware spells it (e.g. "IDLE")
+    /// State name, as the firmware spells it (e.g. "IDLE").
     pub state: String,
-    /// Numeric state (`enum sm_state`)
+    /// Numeric state (`enum sm_state`).
     pub state_id: u32,
-    /// State machine backend (`enum sm_type`); 0 is the simple backend
+    /// State machine backend (`enum sm_type`); 0 is the simple backend.
     #[serde(rename = "type")]
     pub sm_type: u32,
-    /// Between liftoff and landing
+    /// Between liftoff and landing.
     pub in_flight: bool,
-    /// Whether the flight lock lets SMP writes through right now
+    /// Whether the flight lock lets SMP writes through right now.
     pub writable: bool,
-    /// Boot status of the running image; only on boards with MCUboot
+    /// Boot status of the running image; only on boards with MCUboot.
     #[serde(default)]
     pub image: Option<ImageStatus>,
 }
 
 impl State {
-    /// The state as an enum, if this version knows it
+    /// The state as an enum, if this version knows it.
     pub fn flight_state(&self) -> Option<FlightState> {
         FlightState::from_id(self.state_id)
     }
 
-    /// Name of the state machine backend
+    /// Name of the state machine backend.
     pub fn backend_name(&self) -> &'static str {
         match self.sm_type {
             0 => "simple",

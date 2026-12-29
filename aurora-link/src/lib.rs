@@ -35,24 +35,25 @@ pub use ciborium;
 pub use mcumgr_toolkit;
 pub use port::Shell;
 
-/// How to talk to the device
+/// Options for [`Link::open`].
 #[derive(Debug, Clone)]
 pub struct LinkOptions {
-    /// Baud rate. USB ports (ESP32-S3 USB-Serial-JTAG, CDC ACM) ignore it
+    /// Baud rate. USB ports (ESP32-S3 USB-Serial-JTAG, CDC ACM) ignore it.
     pub baud: u32,
-    /// Response timeout
+    /// Response timeout of each request.
     pub timeout: Duration,
-    /// How often a request is resent after a timeout or a corrupt response
+    /// How often a request is resent after a timeout or a corrupt response.
     pub retries: u8,
     /// Pause between the lines of one SMP request, so the device's two shell
-    /// line buffers don't overflow. TODO: try fix in firmware
+    /// line buffers don't overflow.
+    // TODO: try fix in firmware
     pub line_gap: Duration,
     /// Largest SMP packet sent to the device (uploads use it for their
     /// chunk size). Must not exceed the device's
     /// `CONFIG_MCUMGR_TRANSPORT_NETBUF_SIZE`.
-    /// `None` keeps mcumgr-toolkit's default of 384
+    /// `None` keeps mcumgr-toolkit's default of 384.
     pub frame_size: Option<usize>,
-    /// SMP group of the aurora commands (`CONFIG_AURORA_MGMT_GROUP_ID`)
+    /// SMP group of the aurora commands (`CONFIG_AURORA_MGMT_GROUP_ID`).
     pub aurora_group: u16,
 }
 
@@ -72,27 +73,22 @@ impl Default for LinkOptions {
 /// An error the device sent back.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DeviceErr {
-    /// A generic MCUmgr code (`rc`, `enum mcumgr_err_t`)
+    /// A generic MCUmgr code (`rc`, `enum mcumgr_err_t`).
     Mgmt(i32),
-    /// An error of the aurora group
+    /// An error of the aurora group.
     Aurora(AuroraErr),
-    /// An error of MCUmgr's file group
+    /// An error of MCUmgr's file group.
     Fs(FsErr),
     /// A group error (`err: {group, rc}`) of another group, or an unknown
-    /// aurora or file group code
-    Group {
-        /// SMP group
-        group: u16,
-        /// The group's error code
-        rc: i32,
-    },
+    /// aurora or file group code.
+    Group { group: u16, rc: i32 },
 }
 
-/// `MGMT_ERR_EBADSTATE`: what the flight lock answers to a refused write
+/// `MGMT_ERR_EBADSTATE`: what the flight lock answers to a refused write.
 pub const MGMT_ERR_EBADSTATE: i32 = 6;
-/// `MGMT_ERR_ENOTSUP`: the firmware doesn't have the command
+/// `MGMT_ERR_ENOTSUP`: the firmware doesn't have the command.
 pub const MGMT_ERR_ENOTSUP: i32 = 8;
-/// `MGMT_ERR_EACCESSDENIED`: e.g. a file outside the exposed directories
+/// `MGMT_ERR_EACCESSDENIED`: e.g. a file outside the exposed directories.
 pub const MGMT_ERR_EACCESSDENIED: i32 = 11;
 
 fn mgmt_err_name(rc: i32) -> &'static str {
@@ -131,39 +127,38 @@ impl std::fmt::Display for DeviceErr {
     }
 }
 
-/// Why a call failed
+/// Why a call failed.
 #[derive(Debug, thiserror::Error)]
 pub enum LinkError {
     /// The port could not be opened.
     #[error("cannot open {path}: {source}")]
     Open {
-        /// The port
         path: String,
-        /// Why
         #[source]
         source: serialport::Error,
     },
-    /// The device answered with an error
+    /// The device answered with an error.
     #[error("the device answered: {0}")]
     Device(DeviceErr),
-    /// No (valid) answer within the timeout, retries included
+    /// No (valid) answer within the timeout, retries included.
     #[error("no response from the device")]
     Timeout,
-    /// The port went away (cable pulled, board reset into the ROM loader)
+    /// The port went away (cable pulled, board reset into the ROM loader).
     #[error("connection lost")]
     Disconnected,
-    /// Anything else from the SMP layer
+    /// Anything else from the SMP layer.
     #[error(transparent)]
     Smp(MCUmgrClientError),
 }
 
 impl LinkError {
-    /// The flight lock (or the state machine) refused a write
+    /// Whether the board refused the request in its current flight state
+    /// (`EBADSTATE`).
     pub fn is_refused(&self) -> bool {
         matches!(self, Self::Device(DeviceErr::Mgmt(MGMT_ERR_EBADSTATE)))
     }
 
-    /// A response that doesn't fit the request
+    /// A response that doesn't fit the request.
     pub(crate) fn unexpected_response() -> Self {
         Self::Smp(MCUmgrClientError::ExecuteError(
             ExecuteError::ReceiveFailed(ReceiveError::UnexpectedResponse),
@@ -195,7 +190,7 @@ impl LinkError {
 }
 
 impl DeviceErr {
-    /// Maps a group error (`err: {group, rc}`) to the group's codes
+    /// Maps a group error (`err: {group, rc}`) to the group's codes.
     fn from_group(group: u16, rc: i32, aurora_group: u16) -> Self {
         let known = if group == aurora_group {
             AuroraErr::from_rc(rc).map(Self::Aurora)
@@ -225,7 +220,7 @@ pub struct Link {
     client: MCUmgrClient,
     shell: Shell,
     aurora_group: u16,
-    /// Response timeout of every request, unless one asks for longer
+    /// Response timeout of every request, unless one asks for longer.
     timeout: Duration,
     path: String,
     // Last: stops the reader thread after everything that uses the port
@@ -234,7 +229,7 @@ pub struct Link {
 
 impl Link {
     /// Opens the port. Nothing is sent yet: call [`Link::ping`] or
-    /// [`Link::state`] to see whether a flight computer answers
+    /// [`Link::state`] to see whether a flight computer answers.
     pub fn open(path: &str, opts: &LinkOptions) -> Result<Self, LinkError> {
         let (pipe, shell, reader) =
             port::open(path, opts.baud, opts.line_gap).map_err(|source| LinkError::Open {
@@ -259,17 +254,16 @@ impl Link {
         })
     }
 
-    /// The port this link is on
     pub fn path(&self) -> &str {
         &self.path
     }
 
-    /// The shell on the same port
+    /// The shell on the same port.
     pub fn shell(&self) -> &Shell {
         &self.shell
     }
 
-    /// The SMP client, for the stock groups (image, file, OS)
+    /// The SMP client, for the stock groups (image, file, OS).
     pub fn client(&self) -> &MCUmgrClient {
         &self.client
     }
@@ -279,12 +273,12 @@ impl Link {
     }
 
     /// `os echo`: sends `msg` and returns what came back. The flight lock
-    /// lets it through in every state
+    /// lets it through in every state.
     pub fn echo(&self, msg: &str) -> Result<String, LinkError> {
         self.map(self.client.os_echo(msg))
     }
 
-    /// Round trip of an `os echo` with `size` bytes of text
+    /// Round trip of an `os echo` with `size` bytes of text.
     pub fn ping(&self, size: usize) -> Result<Duration, LinkError> {
         let msg: String = (0..size).map(|i| (b'a' + (i % 26) as u8) as char).collect();
         let start = Instant::now();
@@ -296,13 +290,12 @@ impl Link {
         Ok(rtt)
     }
 
-    /// Sends a command and decodes its response
     fn run<C: McuMgrCommand>(&self, cmd: &C) -> Result<C::Response, LinkError> {
         self.map(self.client.raw_command(cmd))
     }
 
     /// Runs `request` with a longer response timeout, for requests the
-    /// device takes long to answer. The usual timeout applies again after it
+    /// device takes long to answer. The usual timeout applies again after it.
     fn with_timeout<T>(
         &self,
         timeout: Duration,
@@ -316,22 +309,22 @@ impl Link {
         result
     }
 
-    /// aurora `state`
+    /// aurora `state`: flight state, flight lock and image status.
     pub fn state(&self) -> Result<State, LinkError> {
         self.run(&aurora::StateCmd::new(self.aurora_group))
     }
 
-    /// aurora `sensors`
+    /// aurora `sensors`: the latest sample of every source.
     pub fn sensors(&self) -> Result<Sensors, LinkError> {
         self.run(&aurora::SensorsCmd::new(self.aurora_group))
     }
 
-    /// aurora `threshold_info`: names, units, limits and factory defaults
+    /// aurora `threshold_info`: names, units, limits and factory defaults.
     pub fn threshold_info(&self) -> Result<ThresholdInfo, LinkError> {
         self.run(&aurora::ThresholdInfoCmd::new(self.aurora_group))
     }
 
-    /// aurora `thresholds`: the running set
+    /// aurora `thresholds`: the running set.
     pub fn thresholds(&self) -> Result<ThresholdValues, LinkError> {
         let read = self.run(&aurora::ThresholdsCmd::new(self.aurora_group))?;
         Ok(read.values)
@@ -351,39 +344,38 @@ impl Link {
     }
 
     /// Any command, untyped. Errors in the response are returned as
-    /// [`LinkError::Device`] like for the typed calls
+    /// [`LinkError::Device`] like for the typed calls.
     pub fn raw(&self, cmd: &aurora::RawCmd) -> Result<ciborium::Value, LinkError> {
         self.run(cmd)
     }
 
-    /// Image list (MCUmgr image group). `ENOTSUP` on boards without it
+    /// Image list (MCUmgr image group). `ENOTSUP` on boards without it.
     pub fn images(&self) -> Result<Vec<ImageState>, LinkError> {
         self.map(self.client.image_get_state())
     }
 }
 
-/// A serial port that might be a flight computer
+/// A serial port that might be a flight computer.
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct PortInfo {
-    /// Device path, e.g. `/dev/ttyACM0`
+    /// Device path, e.g. `/dev/ttyACM0`.
     pub path: String,
-    /// Stable `/dev/serial/by-id` name, where the system has one
+    /// Stable `/dev/serial/by-id` name, where the system has one.
     pub by_id: Option<PathBuf>,
-    /// USB vendor and product ID
+    /// USB vendor and product ID.
     pub usb_id: Option<(u16, u16)>,
-    /// USB manufacturer and product strings
+    /// USB manufacturer and product strings.
     pub description: Option<String>,
     /// An ESP32-S3 USB-Serial-JTAG port, where AUX-Core and µMeter run
-    /// their shell
+    /// their shell.
     pub esp32_usb_jtag: bool,
 }
 
-/// Espressif's USB vendor ID
 const ESPRESSIF_VID: u16 = 0x303a;
-/// The ESP32-S3's built-in USB-Serial-JTAG
+/// The ESP32-S3's built-in USB-Serial-JTAG.
 const ESP_USB_JTAG_PID: u16 = 0x1001;
 
-/// Serial ports on this machine, likely flight computers first
+/// Serial ports on this machine, likely flight computers first.
 pub fn list_ports() -> Vec<PortInfo> {
     let by_id = by_id_links();
     let mut ports: Vec<PortInfo> = serialport::available_ports()
@@ -418,7 +410,7 @@ pub fn list_ports() -> Vec<PortInfo> {
     ports
 }
 
-/// `/dev/serial/by-id` links and what they point to
+/// `/dev/serial/by-id` links and what they point to.
 fn by_id_links() -> Vec<(PathBuf, PathBuf)> {
     let Ok(dir) = std::fs::read_dir("/dev/serial/by-id") else {
         return Vec::new();

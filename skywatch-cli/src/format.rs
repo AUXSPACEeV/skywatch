@@ -1,44 +1,44 @@
 //! Text formatting shared by the commands.
 
-/// A number with `decimals` places, or "-" for none
+/// A number with `decimals` places, or "-" for none.
 pub fn opt(v: Option<f64>, decimals: usize) -> String {
     v.map(|x| format!("{x:.decimals$}"))
         .unwrap_or_else(|| "-".into())
 }
 
-/// Milliseconds as hh:mm:ss
+/// Milliseconds as hh:mm:ss.
 pub fn hms(ms: i64) -> String {
     let s = ms / 1000;
     format!("{:02}:{:02}:{:02}", s / 3600, s / 60 % 60, s % 60)
 }
 
-/// Bytes as lowercase hex
+/// Bytes as lowercase hex.
 pub fn hex(b: &[u8]) -> String {
     b.iter().map(|x: &u8| format!("{x:02x}")).collect()
 }
 
-/// "(N ms old)", for the age of a sample
+/// "(N ms old)", for the age of a sample.
 pub fn age(ms: impl std::fmt::Display) -> String {
     format!("({ms} ms old)")
 }
 
-/// How a table column lines up its cells
+/// How a table column lines up its cells.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Align {
-    /// Text
+    /// For text.
     Left,
-    /// Numbers
+    /// For numbers.
     Right,
 }
 
-/// A text table whose columns are as wide as their widest cell
+/// A text table whose columns are as wide as their widest cell.
 pub struct Table {
     columns: Vec<(String, Align)>,
     rows: Vec<Vec<String>>,
 }
 
 impl Table {
-    /// A table with these column headers
+    /// A table with these column headers.
     pub fn new(columns: &[(&str, Align)]) -> Self {
         Self {
             columns: columns
@@ -49,12 +49,12 @@ impl Table {
         }
     }
 
-    /// Adds a row; missing cells stay empty
+    /// Adds a row; missing cells stay empty.
     pub fn row(&mut self, cells: Vec<String>) {
         self.rows.push(cells);
     }
 
-    /// Prints the header and every row
+    /// Prints the header and every row.
     pub fn print(&self) {
         let widths: Vec<usize> = (0..self.columns.len())
             .map(|i| {
@@ -90,7 +90,7 @@ fn width(cell: Option<&String>) -> usize {
     cell.map(|c| c.chars().count()).unwrap_or(0)
 }
 
-/// A byte count for people: "512 B", "1.6 KiB", "4.7 MiB"
+/// A byte count for people, e.g. "512 B", "1.6 KiB" or "4.7 MiB".
 pub fn bytes(n: u64) -> String {
     const KIB: f64 = 1024.0;
     let n_f = n as f64;
@@ -105,7 +105,7 @@ pub fn bytes(n: u64) -> String {
     }
 }
 
-/// A duration for people: "36 ms", "4.4 s", "42 s", "1:05 min", "2:03:20 h"
+/// A duration for people, e.g. "36 ms", "4.4 s", "1:05 min" or "2:03:20 h".
 pub fn duration(d: std::time::Duration) -> String {
     let s = d.as_secs();
     if s < 1 {

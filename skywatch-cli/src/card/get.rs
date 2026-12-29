@@ -40,11 +40,11 @@ pub struct Args {
     restart: bool,
 }
 
-/// What happened to one file
+/// What happened to one file.
 struct Outcome<'a> {
     file: &'a CardFile,
     local: PathBuf,
-    /// What the local file held before
+    /// What the local file held before.
     before: LocalCopy,
     downloaded: Downloaded,
     took: Duration,
@@ -83,7 +83,7 @@ pub fn run(link: &Link, listing: &Listing, args: &Args, global: &Global) -> Resu
 // Which files, and where to
 // ---------------------------------------------------------------------------
 
-/// The files the arguments name, each once, in the order given
+/// The files the arguments name, each once, in the order given.
 fn select<'a>(listing: &'a Listing, args: &Args) -> Result<Vec<&'a CardFile>> {
     if args.all {
         return Ok(listing.found.iter().collect());
@@ -100,7 +100,7 @@ fn select<'a>(listing: &'a Listing, args: &Args) -> Result<Vec<&'a CardFile>> {
 }
 
 /// Where each file goes: `out/NAME`. Two files of the same name would
-/// overwrite each other, so that is an error
+/// overwrite each other, so that is an error.
 fn local_paths<'a>(files: &[&'a CardFile], out: &Path) -> Result<Vec<(&'a CardFile, PathBuf)>> {
     let mut by_name: HashMap<String, &CardFile> = HashMap::new();
     for file in files {
@@ -119,7 +119,7 @@ fn local_paths<'a>(files: &[&'a CardFile], out: &Path) -> Result<Vec<(&'a CardFi
     Ok(files.iter().map(|f| (*f, out.join(&f.name))).collect())
 }
 
-/// A name from the board must not lead out of `--out`
+/// A name from the board must not lead out of `--out`.
 fn ensure_plain_name(name: &str) -> Result<()> {
     // Rejects "", ".", ".." and anything with a directory in it
     let plain = Path::new(name).file_name().is_some_and(|n| n == name);
@@ -133,7 +133,7 @@ fn ensure_plain_name(name: &str) -> Result<()> {
 // Downloading
 // ---------------------------------------------------------------------------
 
-/// Plans and runs the download of one file, with a progress line
+/// Plans and runs the download of one file, with a progress line.
 fn download_one<'a>(
     link: &Link,
     file: &'a CardFile,
@@ -170,7 +170,7 @@ fn download_one<'a>(
     })
 }
 
-/// Adds what a failed download means, and what to do about it
+/// Adds what a failed download means, and what to do about it.
 fn explain_download_error(e: DownloadError, local: &Path) -> anyhow::Error {
     let file = local.display();
     let hint = match &e {
@@ -199,7 +199,7 @@ fn explain_download_error(e: DownloadError, local: &Path) -> anyhow::Error {
 // Reporting
 // ---------------------------------------------------------------------------
 
-/// One line per file: what was done, and that it checked out
+/// One line per file: what was done, and that it checked out.
 fn report(outcome: &Outcome, global: &Global) {
     let Outcome {
         file,
@@ -241,7 +241,7 @@ fn report(outcome: &Outcome, global: &Global) {
     println!("{}: {what}", local.display());
 }
 
-/// For several files: how many were fetched, and where they are
+/// For several files: how many were fetched, and where they are.
 fn print_summary(outcomes: &[Outcome], out: &Path) {
     let up_to_date = outcomes
         .iter()
@@ -269,7 +269,7 @@ fn print_summary(outcomes: &[Outcome], out: &Path) {
     );
 }
 
-/// [`LocalCopy`] in the JSON output
+/// The name of a [`LocalCopy`] in the JSON output.
 fn local_copy_name(copy: LocalCopy) -> &'static str {
     match copy {
         LocalCopy::New => "new",

@@ -18,18 +18,18 @@ use serde::{Deserialize, Serialize};
 
 use super::id;
 
-/// Threshold values by name, as the firmware spells the names (`T_AB`, ...)
+/// Threshold values by name, as the firmware spells the names (`T_AB`, ...).
 pub type ThresholdValues = BTreeMap<String, i32>;
 
 read_command!(
-    /// `threshold_info` (ro): names, units, limits and factory defaults
+    /// `threshold_info` (ro): names, units, limits and factory defaults.
     ThresholdInfoCmd,
     id::THRESHOLD_INFO,
     ThresholdInfo
 );
 
 read_command!(
-    /// `thresholds` (ro): the set the state machine runs with
+    /// `thresholds` (ro): the set the state machine runs with.
     ThresholdsCmd,
     id::THRESHOLDS,
     Thresholds
@@ -39,68 +39,63 @@ read_command!(
 // threshold_info
 // ---------------------------------------------------------------------------
 
-/// One threshold, as `threshold_info` describes it
+/// One threshold, as `threshold_info` describes it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ThresholdField {
-    /// Name, e.g. `T_M`
+    /// Name, e.g. `T_M`.
     pub name: String,
-    /// Unit of the value, e.g. `m`
+    /// Unit of the value, e.g. `m`.
     pub unit: String,
-    /// One-line description
+    /// One-line description.
     pub desc: String,
-    /// Lowest accepted value
+    /// Lowest accepted value.
     pub min: i32,
-    /// Highest accepted value
+    /// Highest accepted value.
     pub max: i32,
-    /// Factory (Kconfig) default
+    /// Factory (Kconfig) default.
     pub default: i32,
 }
 
 impl ThresholdField {
-    /// Whether the firmware accepts `value` for this field
+    /// Whether the firmware accepts `value` for this field.
     pub fn accepts(&self, value: i32) -> bool {
         (self.min..=self.max).contains(&value)
     }
 }
 
-/// Response of `threshold_info`
+/// Response of `threshold_info`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ThresholdInfo {
-    /// Every threshold, in the firmware's order
+    /// Every threshold, in the firmware's order.
     pub fields: Vec<ThresholdField>,
 }
 
-/// A change that the firmware would reject
+/// A change that the firmware would reject.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum ThresholdError {
-    /// No threshold has this name
+    /// No threshold has this name.
     #[error("there is no threshold called {0}")]
     Unknown(String),
-    /// The value is outside the field's limits
+    /// The value is outside the field's limits.
     #[error("{name} = {value} is outside {min}..{max} {unit}")]
     OutOfRange {
-        /// Field name
         name: String,
-        /// Requested value
         value: i32,
-        /// Lowest accepted value
         min: i32,
-        /// Highest accepted value
         max: i32,
-        /// Unit of the field
         unit: String,
     },
 }
 
 impl ThresholdInfo {
-    /// The field called `name`. Case is ignored, as in the firmware
+    /// The field called `name`. Case is ignored, as in the firmware.
     pub fn field(&self, name: &str) -> Option<&ThresholdField> {
         self.fields
             .iter()
             .find(|f| f.name.eq_ignore_ascii_case(name))
     }
 
-    /// The factory defaults of every field
+    /// The factory defaults of every field.
     pub fn defaults(&self) -> ThresholdValues {
         self.fields
             .iter()
@@ -141,10 +136,10 @@ impl ThresholdInfo {
 // thresholds (read)
 // ---------------------------------------------------------------------------
 
-/// Response of a `thresholds` read
+/// Response of a `thresholds` read.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Thresholds {
-    /// The running set
+    /// The running set.
     pub values: ThresholdValues,
 }
 
@@ -152,18 +147,18 @@ pub struct Thresholds {
 // thresholds (write)
 // ---------------------------------------------------------------------------
 
-/// Request of a `thresholds` write
+/// Request of a `thresholds` write.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ThresholdsWrite {
-    /// The thresholds to change. The others keep their value
+    /// The thresholds to change. The others keep their value.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub values: ThresholdValues,
     /// Start from the factory defaults instead of the running set, then
-    /// apply `values` on top
+    /// apply `values` on top.
     #[serde(skip_serializing_if = "is_false")]
     pub defaults: bool,
     /// Store the result in flash, so it survives a reboot. Without it, the
-    /// change lasts until the next reboot
+    /// change lasts until the next reboot.
     pub save: bool,
 }
 
@@ -172,7 +167,7 @@ fn is_false(b: &bool) -> bool {
 }
 
 impl ThresholdsWrite {
-    /// Changes the given thresholds and saves the result
+    /// Changes the given thresholds and saves the result.
     pub fn change(values: ThresholdValues) -> Self {
         Self {
             values,
@@ -181,7 +176,7 @@ impl ThresholdsWrite {
         }
     }
 
-    /// Goes back to the factory defaults and saves them
+    /// Goes back to the factory defaults and saves them.
     pub fn factory_defaults() -> Self {
         Self {
             values: ThresholdValues::new(),
@@ -190,14 +185,14 @@ impl ThresholdsWrite {
         }
     }
 
-    /// Whether to store the result in flash
+    /// Whether to store the result in flash.
     pub fn with_save(mut self, save: bool) -> Self {
         self.save = save;
         self
     }
 
     /// The set the firmware will run with after this write, given the
-    /// running set and the factory defaults
+    /// running set and the factory defaults.
     pub fn predict(&self, running: &ThresholdValues, info: &ThresholdInfo) -> ThresholdValues {
         let mut result = if self.defaults {
             info.defaults()
@@ -209,28 +204,27 @@ impl ThresholdsWrite {
     }
 }
 
-/// Response of a `thresholds` write
+/// Response of a `thresholds` write.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ThresholdsWritten {
-    /// The running set after the write
+    /// The running set after the write.
     pub values: ThresholdValues,
     /// Whether it was stored in flash. `false` if the request said not to,
-    /// or the board has no threshold store
+    /// or the board has no threshold store.
     pub saved: bool,
 }
 
-/// `thresholds` (wo): applies a [`ThresholdsWrite`]
+/// `thresholds` (wo): applies a [`ThresholdsWrite`].
 #[derive(Debug, Clone)]
 pub struct ThresholdsWriteCmd {
-    /// SMP group the aurora commands are registered under
+    /// SMP group the aurora commands are registered under.
     pub group: u16,
-    /// What to write
     pub request: ThresholdsWrite,
 }
 
 impl ThresholdsWriteCmd {
     /// The command in the given group (normally
-    /// [`GROUP_ID`](crate::aurora::GROUP_ID))
+    /// [`GROUP_ID`](crate::aurora::GROUP_ID)).
     pub fn new(group: u16, request: ThresholdsWrite) -> Self {
         Self { group, request }
     }
@@ -296,12 +290,12 @@ mod tests {
         assert_eq!(info.fields[0].default, 25);
     }
 
-    /// A short CBOR text string (under 24 bytes)
+    /// A short CBOR text string (under 24 bytes).
     fn text(s: &str) -> Vec<u8> {
         [vec![0x60 + s.len() as u8], s.as_bytes().to_vec()].concat()
     }
 
-    /// zcbor sends indefinite-length lists and maps (0x9f / 0xbf ... 0xff)
+    /// zcbor sends indefinite-length lists and maps (0x9f / 0xbf ... 0xff).
     #[test]
     fn decodes_indefinite_length_threshold_info() {
         const MAP: u8 = 0xbf;

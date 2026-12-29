@@ -1,50 +1,33 @@
 //! Error codes of MCUmgr's file group.
 
-/// SMP group of MCUmgr's file management (fs_mgmt)
+/// SMP group of MCUmgr's file management (fs_mgmt).
 pub const FS_GROUP: u16 = 8;
 
 /// Group-specific error codes of the file group (`enum fs_mgmt_err_code_t`),
-/// sent as `err: {group: 8, rc}`.
+/// sent as `err: {group: 8, rc}`. [`FsErr::describe`] says what each means.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FsErr {
-    /// Unspecified file system error
     Unknown,
-    /// The file name is not valid
     InvalidName,
-    /// The file does not exist
     NotFound,
-    /// The path is a directory
     IsDirectory,
-    /// Opening the file failed
     OpenFailed,
-    /// Seeking in the file failed
     SeekFailed,
-    /// Reading the file failed
     ReadFailed,
-    /// Truncating the file failed
     TruncateFailed,
-    /// Deleting the file failed
     DeleteFailed,
-    /// Writing the file failed
     WriteFailed,
-    /// The offset is not valid for this request
     OffsetNotValid,
-    /// The offset lies beyond the end of the file
     OffsetBeyondEnd,
-    /// The board doesn't support this checksum type
     ChecksumNotSupported,
-    /// The file system is not mounted
     NotMounted,
-    /// The file system is read-only
     ReadOnly,
-    /// The file is empty
     FileEmpty,
-    /// Closing the file failed
     CloseFailed,
 }
 
 impl FsErr {
-    /// Maps an `err.rc` of the file group
+    /// Maps an `err.rc` of the file group.
     pub fn from_rc(rc: i32) -> Option<Self> {
         Some(match rc {
             1 => Self::Unknown,
@@ -68,7 +51,7 @@ impl FsErr {
         })
     }
 
-    /// What the error means, in words
+    /// What the error means, in words.
     pub fn describe(self) -> &'static str {
         match self {
             Self::Unknown => "file system error",

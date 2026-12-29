@@ -6,9 +6,9 @@
 //!
 //! Without `dir`, the board answers with the directories it exposes: those
 //! of the flight logs and of the logger's files. It doesn't say which is
-//! which, see [`crate::card::FileKind`]. With
-//! `dir`, it lists the files directly in it, as many as fit into one
-//! response. If more follow, `next` is the `start` to ask for next.
+//! which, see [`crate::card::FileKind`]. With `dir`, it lists the files
+//! directly in it, as many as fit into one response. If more follow, `next`
+//! is the `start` to ask for next.
 
 use mcumgr_toolkit::commands::McuMgrCommand;
 use serde::{Deserialize, Serialize};
@@ -16,59 +16,58 @@ use serde::{Deserialize, Serialize};
 use super::id;
 
 read_command!(
-    /// `files` without `dir` (ro): the exposed directories
+    /// `files` without `dir` (ro): the exposed directories.
     FileDirsCmd,
     id::FILES,
     FileDirs
 );
 
-/// Response of `files` without `dir`
+/// Response of `files` without `dir`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FileDirs {
-    /// Absolute paths, e.g. `/MMC:/DATA`
+    /// Absolute paths, e.g. `/MMC:/DATA`.
     pub dirs: Vec<String>,
 }
 
-/// Request of `files` with `dir`
+/// Request of `files` with `dir`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct FileListRequest {
-    /// One of the directories from [`FileDirs`]
+    /// One of the directories from [`FileDirs`].
     pub dir: String,
-    /// Index of the first file to list: 0, or `next` of the page before
+    /// Index of the first file to list: 0, or `next` of the page before.
     pub start: u32,
 }
 
-/// Response of `files` with `dir`: one page of the listing
+/// Response of `files` with `dir`: one page of the listing.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FileListPage {
-    /// The files on this page
     pub files: Vec<FileEntry>,
-    /// Where the next page starts. `None` on the last page
+    /// Where the next page starts. `None` on the last page.
     #[serde(default)]
     pub next: Option<u32>,
 }
 
-/// A file as the listing names it
+/// A file as the listing names it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FileEntry {
-    /// File name, without the directory
+    /// File name, without the directory.
     pub name: String,
-    /// Size in bytes when it was listed
+    /// Size in bytes when it was listed.
     pub size: u64,
 }
 
-/// `files` with `dir` (ro): one page of the files in a directory
+/// `files` with `dir` (ro): one page of the files in a directory.
 #[derive(Debug, Clone)]
 pub struct FileListCmd {
-    /// SMP group the aurora commands are registered under
+    /// SMP group the aurora commands are registered under.
     pub group: u16,
-    /// Which directory, from which file on
+    /// Which directory, from which file on.
     pub request: FileListRequest,
 }
 
 impl FileListCmd {
     /// The page of `dir` that starts at file `start`, in the given group
-    /// (normally [`GROUP_ID`](crate::aurora::GROUP_ID))
+    /// (normally [`GROUP_ID`](crate::aurora::GROUP_ID)).
     pub fn new(group: u16, dir: &str, start: u32) -> Self {
         Self {
             group,
