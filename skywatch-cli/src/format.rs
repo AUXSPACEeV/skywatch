@@ -89,3 +89,57 @@ impl Table {
 fn width(cell: Option<&String>) -> usize {
     cell.map(|c| c.chars().count()).unwrap_or(0)
 }
+
+/// A byte count for people: "512 B", "1.6 KiB", "4.7 MiB"
+pub fn bytes(n: u64) -> String {
+    const KIB: f64 = 1024.0;
+    let n_f = n as f64;
+    if n < 1024 {
+        format!("{n} B")
+    } else if n_f < KIB * KIB {
+        format!("{:.1} KiB", n_f / KIB)
+    } else if n_f < KIB * KIB * KIB {
+        format!("{:.1} MiB", n_f / (KIB * KIB))
+    } else {
+        format!("{:.1} GiB", n_f / (KIB * KIB * KIB))
+    }
+}
+
+/// A duration for people: "36 ms", "4.4 s", "42 s", "1:05 min", "2:03:20 h"
+pub fn duration(d: std::time::Duration) -> String {
+    let s = d.as_secs();
+    if s < 1 {
+        format!("{} ms", d.as_millis())
+    } else if s < 10 {
+        format!("{:.1} s", d.as_secs_f64())
+    } else if s < 60 {
+        format!("{s} s")
+    } else if s < 3600 {
+        format!("{}:{:02} min", s / 60, s % 60)
+    } else {
+        format!("{}:{:02}:{:02} h", s / 3600, s / 60 % 60, s % 60)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::Duration;
+
+    #[test]
+    fn bytes_pick_a_readable_unit() {
+        assert_eq!(bytes(0), "0 B");
+        assert_eq!(bytes(1023), "1023 B");
+        assert_eq!(bytes(1610), "1.6 KiB");
+        assert_eq!(bytes(4_939_776), "4.7 MiB");
+    }
+
+    #[test]
+    fn durations_get_coarser_as_they_grow() {
+        assert_eq!(duration(Duration::from_millis(36)), "36 ms");
+        assert_eq!(duration(Duration::from_millis(4420)), "4.4 s");
+        assert_eq!(duration(Duration::from_secs(42)), "42 s");
+        assert_eq!(duration(Duration::from_secs(65)), "1:05 min");
+        assert_eq!(duration(Duration::from_secs(7400)), "2:03:20 h");
+    }
+}

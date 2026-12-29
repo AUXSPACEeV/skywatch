@@ -8,6 +8,7 @@
 //! should make them from a worker thread.
 
 pub mod aurora;
+pub mod card;
 mod port;
 
 use std::io;
@@ -25,6 +26,10 @@ use mcumgr_toolkit::transport::{ReceiveError, SendError};
 pub use aurora::{
     AuroraErr, FlightState, ImageStatus, Sensors, State, ThresholdError, ThresholdField,
     ThresholdInfo, ThresholdValues, Thresholds, ThresholdsWrite, ThresholdsWritten,
+};
+pub use card::{
+    CardDir, CardFile, DownloadError, DownloadPlan, DownloadProgress, Downloaded, FileKind, FsErr,
+    IfExists, LocalCopy,
 };
 pub use ciborium;
 pub use mcumgr_toolkit;
@@ -71,8 +76,10 @@ pub enum DeviceErr {
     Mgmt(i32),
     /// An error of the aurora group
     Aurora(AuroraErr),
+    /// An error of MCUmgr's file group
+    Fs(FsErr),
     /// A group error (`err: {group, rc}`) of another group, or an unknown
-    /// aurora code
+    /// aurora or file group code
     Group {
         /// SMP group
         group: u16,
@@ -83,6 +90,10 @@ pub enum DeviceErr {
 
 /// `MGMT_ERR_EBADSTATE`: what the flight lock answers to a refused write
 pub const MGMT_ERR_EBADSTATE: i32 = 6;
+/// `MGMT_ERR_ENOTSUP`: the firmware doesn't have the command
+pub const MGMT_ERR_ENOTSUP: i32 = 8;
+/// `MGMT_ERR_EACCESSDENIED`: e.g. a file outside the exposed directories
+pub const MGMT_ERR_EACCESSDENIED: i32 = 11;
 
 fn mgmt_err_name(rc: i32) -> &'static str {
     match rc {
@@ -104,14 +115,17 @@ fn mgmt_err_name(rc: i32) -> &'static str {
 impl std::fmt::Display for DeviceErr {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Mgmt(MGMT_ERR_EBADSTATE) => write!(
-                f,
-                "refused in this flight state (rc 6, EBADSTATE): writes need IDLE or landed"
-            ),
-            Self::Mgmt(8) => write!(f, "not supported by this firmware (rc 8, ENOTSUP)"),
-            Self::Mgmt(11) => write!(f, "access denied (rc 11, EACCESSDENIED)"),
+            // Writes and SD card reads; the caller knows which, and why
+            Self::Mgmt(MGMT_ERR_EBADSTATE) => {
+                write!(f, "refused in this flight state (rc 6, EBADSTATE)")
+            }
+            Self::Mgmt(MGMT_ERR_ENOTSUP) => {
+                write!(f, "not supported by this firmware (rc 8, ENOTSUP)")
+            }
+            Self::Mgmt(MGMT_ERR_EACCESSDENIED) => write!(f, "access denied (rc 11, EACCESSDENIED)"),
             Self::Mgmt(rc) => write!(f, "rc {rc} ({})", mgmt_err_name(*rc)),
             Self::Aurora(e) => write!(f, "{}", e.describe()),
+            Self::Fs(e) => write!(f, "{}", e.describe()),
             Self::Group { group, rc } => write!(f, "group {group} error {rc}"),
         }
     }
@@ -149,6 +163,13 @@ impl LinkError {
         matches!(self, Self::Device(DeviceErr::Mgmt(MGMT_ERR_EBADSTATE)))
     }
 
+    /// A response that doesn't fit the request
+    pub(crate) fn unexpected_response() -> Self {
+        Self::Smp(MCUmgrClientError::ExecuteError(
+            ExecuteError::ReceiveFailed(ReceiveError::UnexpectedResponse),
+        ))
+    }
+
     fn from_smp(e: MCUmgrClientError, aurora_group: u16) -> Self {
         let MCUmgrClientError::ExecuteError(exec) = e else {
             return Self::Smp(e);
@@ -158,10 +179,7 @@ impl LinkError {
                 Self::Device(DeviceErr::Mgmt(rc))
             }
             ExecuteError::ErrorResponse(DeviceError::V2 { group, rc }) => {
-                match AuroraErr::from_rc(rc).filter(|_| group == aurora_group) {
-                    Some(a) => Self::Device(DeviceErr::Aurora(a)),
-                    None => Self::Device(DeviceErr::Group { group, rc }),
-                }
+                Self::Device(DeviceErr::from_group(group, rc, aurora_group))
             }
             ExecuteError::ReceiveFailed(ReceiveError::Timeout)
             | ExecuteError::SendFailed(SendError::Timeout) => Self::Timeout,
@@ -173,6 +191,20 @@ impl LinkError {
             }
             other => Self::Smp(MCUmgrClientError::ExecuteError(other)),
         }
+    }
+}
+
+impl DeviceErr {
+    /// Maps a group error (`err: {group, rc}`) to the group's codes
+    fn from_group(group: u16, rc: i32, aurora_group: u16) -> Self {
+        let known = if group == aurora_group {
+            AuroraErr::from_rc(rc).map(Self::Aurora)
+        } else if group == card::FS_GROUP {
+            FsErr::from_rc(rc).map(Self::Fs)
+        } else {
+            None
+        };
+        known.unwrap_or(Self::Group { group, rc })
     }
 }
 
@@ -193,6 +225,8 @@ pub struct Link {
     client: MCUmgrClient,
     shell: Shell,
     aurora_group: u16,
+    /// Response timeout of every request, unless one asks for longer
+    timeout: Duration,
     path: String,
     // Last: stops the reader thread after everything that uses the port
     _reader: port::Reader,
@@ -219,6 +253,7 @@ impl Link {
             client,
             shell,
             aurora_group: opts.aurora_group,
+            timeout: opts.timeout,
             path: path.to_owned(),
             _reader: reader,
         })
@@ -256,9 +291,7 @@ impl Link {
         let back = self.echo(&msg)?;
         let rtt = start.elapsed();
         if back != msg {
-            return Err(LinkError::Smp(MCUmgrClientError::ExecuteError(
-                ExecuteError::ReceiveFailed(ReceiveError::UnexpectedResponse),
-            )));
+            return Err(LinkError::unexpected_response());
         }
         Ok(rtt)
     }
@@ -266,6 +299,21 @@ impl Link {
     /// Sends a command and decodes its response
     fn run<C: McuMgrCommand>(&self, cmd: &C) -> Result<C::Response, LinkError> {
         self.map(self.client.raw_command(cmd))
+    }
+
+    /// Runs `request` with a longer response timeout, for requests the
+    /// device takes long to answer. The usual timeout applies again after it
+    fn with_timeout<T>(
+        &self,
+        timeout: Duration,
+        request: impl FnOnce() -> Result<T, LinkError>,
+    ) -> Result<T, LinkError> {
+        self.client.set_timeout(timeout).map_err(LinkError::Smp)?;
+        let result = request();
+        self.client
+            .set_timeout(self.timeout)
+            .map_err(LinkError::Smp)?;
+        result
     }
 
     /// aurora `state`

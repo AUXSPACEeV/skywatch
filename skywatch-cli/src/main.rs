@@ -3,6 +3,7 @@
 //! Each command lives in its own module with its arguments (`Args`) and a
 //! `run` function. Options that every command takes are in [`Global`].
 
+mod card;
 mod connect;
 mod format;
 mod ping;
@@ -68,6 +69,10 @@ enum Command {
     Sensors(sensors::Args),
     /// Flight thresholds of the state machine: show, set, defaults
     Thresholds(thresholds::Args),
+    /// Flight logs on the SD card: list and download
+    Flight(card::Args),
+    /// Files of the firmware's logger on the SD card: list and download
+    Logs(card::Args),
     /// Send any SMP command and print the response as JSON (debugging)
     #[command(hide = true)]
     Raw(raw::Args),
@@ -94,6 +99,8 @@ fn run(cli: &Cli) -> Result<()> {
         Command::Status => status::run(global),
         Command::Sensors(args) => sensors::run(global, args),
         Command::Thresholds(args) => thresholds::run(global, args),
+        Command::Flight(args) => card::run(global, args, &card::FLIGHT_LOGS),
+        Command::Logs(args) => card::run(global, args, &card::LOG_FILES),
         Command::Raw(args) => raw::run(global, args),
     }
 }

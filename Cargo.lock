@@ -542,6 +542,7 @@ name = "aurora-link"
 version = "0.1.0"
 dependencies = [
  "ciborium",
+ "crc32fast",
  "crossbeam-channel",
  "mcumgr-toolkit",
  "serde",
